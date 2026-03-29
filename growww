@@ -1,0 +1,77 @@
+-- Приватный авто-сбор для Grow a Garden (только для тебя)
+-- Работает через Delta. Не публичный.
+
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+local player = Players.LocalPlayer
+
+local autoCollect = false
+local collectRadius = 70
+
+local function getHarvestPrompt(obj)
+    if not obj then return nil end
+    return obj:FindFirstChildWhichIsA("ProximityPrompt") or 
+           obj:FindFirstChild("Prompt", true)
+end
+
+local function isCrop(obj)
+    if not obj then return false end
+    local name = obj.Name:lower()
+    return name:find("plant") or name:find("crop") or name:find("fruit") or 
+           name:find("vegetable") or name:find("harvest") or 
+           name:find("tree") or name:find("bush")
+end
+
+local function collectNearby()
+    if not player.Character or not player.Character:FindFirstChild("HumanoidRootPart") then 
+        return 
+    end
+    
+    local rootPos = player.Character.HumanoidRootPart.Position
+    
+    for _, descendant in ipairs(Workspace:GetDescendants()) do
+        if isCrop(descendant) then
+            local prompt = getHarvestPrompt(descendant)
+            if prompt then
+                local part = descendant:FindFirstChildWhichIsA("BasePart") or descendant.PrimaryPart
+                if part and (rootPos - part.Position).Magnitude <= collectRadius then
+                    -- Имитируем сбор
+                    prompt.HoldDuration = 0
+                    prompt:InputHoldBegin()
+                    task.wait(0.08)
+                    prompt:InputHoldEnd()
+                end
+            end
+        end
+    end
+end
+
+-- Главный цикл
+task.spawn(function()
+    while task.wait(0.35) do
+        if autoCollect then
+            collectNearby()
+        end
+    end
+end)
+
+-- Управление
+player.Chatted:Connect(function(msg)
+    local cmd = msg:lower()
+    if cmd == "!on" or cmd == "!harvest on" then
+        autoCollect = true
+        print("✅ Твой приватный авто-сбор ВКЛЮЧЁН")
+    elseif cmd == "!off" or cmd == "!harvest off" then
+        autoCollect = false
+        print("⛔ Твой приватный авто-сбор ВЫКЛЮЧЕН")
+    elseif cmd:find("!radius") then
+        local num = tonumber(cmd:match("%d+"))
+        if num then
+            collectRadius = num
+            print("Радиус изменён на: " .. num)
+        end
+    end
+end)
+
+print("Приватный авто-сбор загружен!")
+print("Команды: !on   |   !off   |   !radius 80")
